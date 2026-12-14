@@ -6,7 +6,7 @@ from api.schemas import BacktestRequest, BacktestResponse, PromptRequest, Strate
 from engine.backtest import Backtest
 from engine.backtest_config import BacktestConfig
 from engine.data.loader import DataLoader
-from engine.strategy.examples.mockstrategy import Mockstrategy
+from engine.strategy.examples.mock_strategy import MockStrategy
 from engine.strategy.examples.presets import get_strategy_preset, list_strategy_presets
 from engine.strategy.strategy_executor import StrategyExecutor
 from engine.strategy.strategy_schema import StrategySchema
@@ -33,7 +33,7 @@ def run_backtest(request: BacktestRequest) -> BacktestResponse:
 			strategy_name = request.strategy.name
 		else:
 			preset = get_strategy_preset(request.strategy)
-			strategy = Mockstrategy() if preset["kind"] == "mock" else StrategyExecutor(preset["strategy"])
+			strategy = MockStrategy() if preset["kind"] == "mock" else StrategyExecutor(preset["strategy"])
 			strategy_name = request.strategy
 
 		config = BacktestConfig(
@@ -66,6 +66,6 @@ def run_backtest(request: BacktestRequest) -> BacktestResponse:
 		performance_chart=performance_chart,
 	)
 
-@router.post("/generateStrategy", response_model=StrategySchema)
+@router.post("/generate_strategy", response_model=StrategySchema)
 def generate_strategy(prompt_request: PromptRequest) -> StrategySchema:
 	return strategy_generator.generate_strategy(prompt=prompt_request.prompt)

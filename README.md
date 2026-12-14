@@ -43,7 +43,7 @@ The frontend loads the available strategies from the backend at runtime:
 
 | ID | Strategy | Logic |
 | --- | --- | --- |
-| `mock` | Mockstrategy | Example two-day price momentum strategy |
+| `mock` | Mock Strategy | Example two-day price momentum strategy |
 | `rsi_mean_reversion` | RSI mean reversion | Enters below RSI 30 and exits above RSI 70, with risk limits |
 | `sma_trend` | SMA trend | Enters while price is above the 200-day SMA |
 | `ema_momentum` | EMA momentum | Enters while price is above the 20-day EMA, with a stop loss |
@@ -72,7 +72,7 @@ Available strategies are returned by `GET /api/backtests/strategies`. A health c
 
 The AI Studio flow has two steps:
 
-1. Send `{"prompt": "Buy when RSI is below 30 and sell when RSI is above 70"}` to `POST /api/backtests/generateStrategy`. The endpoint returns a strategy object validated against `StrategySchema`.
+1. Send `{"prompt": "Buy when RSI is below 30 and sell when RSI is above 70"}` to `POST /api/backtests/generate_strategy`. The endpoint returns a strategy object validated against `StrategySchema`.
 2. Send the usual backtest inputs to `POST /api/backtests`, passing that returned object as the `strategy` value.
 
 For example:

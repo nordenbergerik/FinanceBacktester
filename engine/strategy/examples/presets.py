@@ -3,7 +3,7 @@ from copy import deepcopy
 
 STRATEGY_PRESETS = {
     "mock": {
-        "name": "Mockstrategy",
+        "name": "Mock Strategy",
         "description": "Two-day price momentum example strategy.",
         "kind": "mock",
     },

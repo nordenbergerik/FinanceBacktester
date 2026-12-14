@@ -1,7 +1,7 @@
 from engine.strategy.base import Strategy
 import pandas as pd
 
-class Mockstrategy(Strategy):
+class MockStrategy(Strategy):
     """A simple example strategy that generates signals from adjusted-close momentum."""
 
     def __init__(self):

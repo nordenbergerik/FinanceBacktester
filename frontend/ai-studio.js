@@ -112,7 +112,7 @@ form.addEventListener('submit', async (event) => {
     setStatus('Turning your idea into testable rules…', 'loading');
 
     try {
-        const response = await fetch(`${apiBaseUrl}/api/backtests/generateStrategy`, {
+        const response = await fetch(`${apiBaseUrl}/api/backtests/generate_strategy`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ prompt })
