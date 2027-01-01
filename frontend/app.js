@@ -77,6 +77,7 @@ function prettifyMetricName(name) {
     return name.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+// Metrics the API returns as percentages. The others are plain ratios.
 const percentageMetrics = new Set(['buy_and_hold_return', 'cagr', 'max_drawdown', 'alpha']);
 
 function formatMetric(name, number) {
@@ -106,6 +107,7 @@ function renderMetrics(metrics) {
 }
 
 async function renderResults(result) {
+    // Show the trading days actually used, which can differ from the requested dates.
     if (result.start_date) document.getElementById('start-date').value = result.start_date;
     if (result.end_date) document.getElementById('end-date').value = result.end_date;
 
@@ -157,6 +159,7 @@ async function renderResults(result) {
     }
 }
 
+// FastAPI returns a text for most errors, but a list of issues for invalid input.
 function getErrorMessage(body, status) {
     if (typeof body?.detail === 'string') return body.detail;
     if (Array.isArray(body?.detail)) {
@@ -173,6 +176,7 @@ form.addEventListener('submit', async (event) => {
     const formData = new FormData(form);
     let strategy = formData.get('strategy');
 
+    // AI Studio saves its latest strategy in localStorage for this page to run.
     if (action === 'runGeneratedStrategy') {
         const savedStrategy = localStorage.getItem('generatedStrategy');
         if (!savedStrategy) {
@@ -193,6 +197,7 @@ form.addEventListener('submit', async (event) => {
         start_date: formData.get('start-date'),
         end_date: formData.get('end-date'),
         cash: Number(formData.get('capital')),
+        // The form uses percent, while the API expects a fraction.
         trading_cost_pct: Number(formData.get('trading-cost')) / 100,
         strategy
     };

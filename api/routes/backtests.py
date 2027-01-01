@@ -20,6 +20,7 @@ router = APIRouter(prefix="/api/backtests", tags=["backtests"])
 
 @router.get("/strategies", response_model=list[StrategySummary])
 def list_strategies() -> list[StrategySummary]:
+	"""List the built-in strategies that the frontend can offer."""
 	return [StrategySummary(**strategy) for strategy in list_strategy_presets()]
 
 
@@ -49,9 +50,11 @@ def run_backtest(request: BacktestRequest) -> BacktestResponse:
 		)
 		backtest = Backtest(config)
 		result = backtest.run()
+	# Loading data or running the strategy can fail in many ways, so show the reason to the user.
 	except Exception as error:
 		raise HTTPException(status_code=502, detail=str(error)) from error
 
+	# Convert pandas and NumPy values to plain types that can be sent as JSON.
 	metrics = {name: float(value) for name, value in result.metrics.items()}
 	dates = [timestamp.date() for timestamp in result.dates]
 	prices = [float(value) for value in result.stock_df["adj close"].tolist()]
@@ -71,6 +74,7 @@ def run_backtest(request: BacktestRequest) -> BacktestResponse:
 
 @router.post("/generate_strategy", response_model=StrategySchema)
 def generate_strategy(prompt_request: PromptRequest) -> StrategySchema:
+	"""Turn a plain-language prompt into a strategy that can be backtested."""
 	try:
 		return strategy_generator.generate_strategy(prompt=prompt_request.prompt)
 	except strategy_generator.MissingApiKeyError as error:

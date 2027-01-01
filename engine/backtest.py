@@ -13,10 +13,14 @@ from engine.data.loader import DataLoader
 from datetime import date, datetime
 from engine.metrics_calculator import MetricsCalculator
 
+# The S&P 500 index, used as the market benchmark.
+BENCHMARK_SYMBOL = "^GSPC"
+
+
 @dataclass
 class BacktestResult:
     """Stores backtest results including the effective date range, metrics, and raw data."""
-    dates: date
+    dates: pd.DatetimeIndex
     start_date: date
     end_date: date
     metrics: dict[str, Any]
@@ -24,6 +28,8 @@ class BacktestResult:
     performance_chart: go.Figure
 
 class Backtest:
+    """Runs one strategy on one symbol and compares it with the S&P 500."""
+
     config: BacktestConfig
     strategy: Strategy
     symbol: str
@@ -31,18 +37,14 @@ class Backtest:
     start_date: str | date | datetime 
     end_date: str | date | datetime
     cash: float
-    portfolio_value: list[float]
+    portfolio_value: list[float] | pd.Series  # Value per day once run() has finished
     shares: int
 
     def __init__(self, config: BacktestConfig):
-        """Initialize a backtest with a trading strategy, symbol, date range, and starting capital.
+        """Initialize a backtest from its configuration.
 
         Args:
-            strategy: Trading strategy used to generate buy/sell signals.
-            symbol: Security ticker to backtest.
-            start_date: Start date of the backtest, either date-like or YYYY-MM-DD string.
-            end_date: End date of the backtest, either date-like or YYYY-MM-DD string.
-            cash: Initial cash amount at the start of the backtest.
+            config: Strategy, symbol, date range, starting cash, and trading cost to use.
         """
         self.config = config
         self.strategy = config.strategy
@@ -62,19 +64,16 @@ class Backtest:
         compares performance to the benchmark, and builds a plot for visualization.
         """
 
-        # Load stock and marrket dataframes
+        # Load stock and benchmark prices for the same period.
         stock_df = self.loader.load(symbol=self.symbol, start=self.start_date, end=self.end_date)
-        benchmark_df = self.loader.load("^GSPC", start=self.start_date, end=self.end_date)
+        benchmark_df = self.loader.load(BENCHMARK_SYMBOL, start=self.start_date, end=self.end_date)
 
-        # Remove NaN values for both stock and benchmark dataframes
-        cleaned_dataframes = self.clean_df_index(stock_df=stock_df, benchmark_df=benchmark_df)
-        stock_df = cleaned_dataframes.get("stock_df")
-        benchmark_df = cleaned_dataframes.get("benchmark_df")
+        # Keep only the trading days that both have valid prices for.
+        stock_df, benchmark_df = self._align_trading_days(stock_df, benchmark_df)
 
-        actual_start_date = stock_df.index.min().date()
-        actual_end_date = stock_df.index.max().date()
-        self.start_date = actual_start_date
-        self.end_date = actual_end_date
+        # The requested dates may fall on weekends or holidays, so report the actual ones.
+        self.start_date = stock_df.index.min().date()
+        self.end_date = stock_df.index.max().date()
 
         signals = self.strategy.generate_signals(stock_df)
         closing_prices = stock_df['adj close']
@@ -95,19 +94,17 @@ class Backtest:
         turnover = (positions - previous_positions).abs()
         strategy_returns = (1 + gross_returns) * (1 - self.trading_cost_pct * turnover) - 1
 
-        # Calculate the cumulative return (starting at 1.0)
+        # Cumulative returns show the growth of 1.0 invested at the start.
         strategy_cum_returns = (1 + strategy_returns).cumprod()
 
-        # Reconstruct portfolio equity growth from the strategy returns.
-        initial_value = self.cash
-        portfolio_log_returns = np.log(1 + strategy_returns)
-        self.portfolio_value = initial_value * np.exp(portfolio_log_returns.cumsum())
+        # Turn the strategy returns into a daily portfolio value. Log returns can be added up over time.
+        strategy_log_returns = np.log(1 + strategy_returns)
+        self.portfolio_value = self.cash * np.exp(strategy_log_returns.cumsum())
 
-        # Compute benchmark return series from the already aligned benchmark data.
+        # Calculate the same returns for the benchmark.
         benchmark_closing_prices = benchmark_df['adj close']
         benchmark_returns = benchmark_closing_prices.pct_change().fillna(0)
 
-        # Calculate the cumulative return (starting at 1.0)
         benchmark_cum_returns = (1 + benchmark_returns).cumprod()
 
         metrics = self.calculate_metrics(
@@ -118,8 +115,7 @@ class Backtest:
             closing_prices=closing_prices
         )
 
-#----------------------------------------------------------------
-        # Cumulative returns (starts at 1.0)
+        # Build the chart comparing buy and hold, the benchmark, and the strategy.
         stock_cum_returns = (1 + price_returns).cumprod()
         performance_chart = self._create_performance_chart(
             stock_cum_returns=stock_cum_returns, 
@@ -137,6 +133,7 @@ class Backtest:
         )
 
     def _create_performance_chart(self, stock_cum_returns: pd.Series, benchmark_cum_returns: pd.Series, strategy_cum_returns: pd.Series) -> go.Figure:
+        """Plot the cumulative returns of the stock, the benchmark, and the strategy."""
         performance_chart = go.Figure()
         performance_chart.add_trace(
             go.Scatter(
@@ -151,7 +148,7 @@ class Backtest:
                 x=benchmark_cum_returns.index,
                 y=benchmark_cum_returns,
                 name="Benchmark (S&P 500)",
-                line=dict(color="#64748B"),  # Ex: Grå streckad
+                line=dict(color="#64748B"),
             )
         )
         performance_chart.add_trace(
@@ -159,7 +156,7 @@ class Backtest:
                 x=strategy_cum_returns.index,
                 y=strategy_cum_returns,
                 name="Strategy",
-                line=dict(color="#10B981"),  # Ex: Grön tjockare linje
+                line=dict(color="#10B981"),
             )
         )
 
@@ -171,9 +168,8 @@ class Backtest:
             template="plotly_white",
         )
         return performance_chart
-#----------------------------------------------------------------------
 
-    def clean_df_index(self, stock_df: pd.DataFrame, benchmark_df: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    def _align_trading_days(self, stock_df: pd.DataFrame, benchmark_df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
         """Align the stock and benchmark dataframes on a shared date index and drop incomplete rows.
 
         This ensures the strategy and benchmark comparisons use the same trading days and
@@ -186,13 +182,7 @@ class Backtest:
             keys=["stock_close", "benchmark_close"]
         )
         cleaned = combined.dropna(subset=["stock_close", "benchmark_close"])
-        stock_df = stock_df.loc[cleaned.index]
-        benchmark_df = benchmark_df.loc[cleaned.index]
-
-        dict = {}
-        dict["stock_df"] = stock_df
-        dict["benchmark_df"] = benchmark_df
-        return dict
+        return stock_df.loc[cleaned.index], benchmark_df.loc[cleaned.index]
 
     def calculate_metrics(self, daily_returns,
                           benchmark_returns, 
