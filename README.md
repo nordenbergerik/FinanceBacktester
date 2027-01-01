@@ -52,6 +52,8 @@ Strategies using indicator conditions are validated by `StrategySchema` and exec
 
 The strategy schema only permits supported indicators (`PRICE`, `SMA`, `EMA`, `RSI`, `MACD`, and the Bollinger bands) and comparison operators (`<`, `>`, `==`, `<=`, `>=`). Indicator parameters are constrained to the fields understood by the executor: `period`, `fast_period`, `slow_period`, `signal_period`, `num_std_dev`, and `component`. Unsupported fields are rejected.
 
+`SMA` and `EMA` require a `period`. `RSI` defaults to 14 and the Bollinger bands to 20. To compare with another indicator, set `target_type` to `indicator` and `target_value` to `PRICE`, `MACD`, `MACD_SIGNAL`, `MACD_HISTOGRAM`, or a name with a period such as `SMA_200` or `BOLLINGER_LOWER_20`. Rules that cannot be calculated are rejected before the backtest starts.
+
 ## API
 
 Start a backtest with `POST /api/backtests`:

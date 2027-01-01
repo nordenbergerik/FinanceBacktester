@@ -2,6 +2,7 @@ import json
 
 from fastapi import APIRouter, HTTPException
 from openai import OpenAIError
+from pydantic import ValidationError
 
 from api.schemas import BacktestRequest, BacktestResponse, PromptRequest, StrategySummary
 from engine.backtest import Backtest
@@ -76,3 +77,9 @@ def generate_strategy(prompt_request: PromptRequest) -> StrategySchema:
 		raise HTTPException(status_code=503, detail=str(error)) from error
 	except OpenAIError as error:
 		raise HTTPException(status_code=502, detail=f"OpenAI request failed: {error}") from error
+	except ValidationError as error:
+		reasons = "; ".join(issue["msg"] for issue in error.errors())
+		raise HTTPException(
+			status_code=502,
+			detail=f"The generated strategy was not usable, try rephrasing it. {reasons}",
+		) from error

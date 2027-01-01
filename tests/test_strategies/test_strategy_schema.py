@@ -73,3 +73,27 @@ def test_strategy_schema_uses_strict_object_for_openai_params():
     params_schema = schema["$defs"]["Condition"]["properties"]["params"]
 
     assert params_schema["additionalProperties"] is False
+
+
+@pytest.mark.parametrize(
+    "overrides, message",
+    [
+        ({"indicator": "SMA"}, "SMA needs a period"),
+        ({"indicator": "EMA"}, "EMA needs a period"),
+        ({"indicator": "RSI", "params": {"period": 0}}, "at least 1"),
+        ({"target_type": "indicator", "target_value": "MACD_9"}, "Invalid indicator target"),
+        ({"target_type": "indicator", "target_value": "SMA"}, "Invalid indicator target"),
+        ({"target_type": "value", "target_value": "SMA_20"}, "is not a number"),
+    ],
+)
+def test_rules_that_cannot_be_calculated_are_rejected(overrides, message):
+    rule = {"indicator": "PRICE", "operator": ">", "target_type": "value", "target_value": 1}
+
+    with pytest.raises(ValidationError, match=message):
+        Condition(**{**rule, **overrides})
+
+
+def test_numeric_text_target_is_converted():
+    rule = Condition(indicator="RSI", operator="<", target_type="value", target_value="30")
+
+    assert rule.target_value == 30.0

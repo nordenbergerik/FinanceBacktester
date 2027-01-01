@@ -1,7 +1,13 @@
 import pandas as pd
 
 from engine.strategy.base import Strategy
-from engine.strategy.strategy_schema import IndicatorName, StrategySchema, Condition
+from engine.strategy.strategy_schema import (
+    DEFAULT_PERIODS,
+    Condition,
+    IndicatorName,
+    StrategySchema,
+    parse_indicator_target,
+)
 from engine.strategy.strategy_validator import validate_strategy
 from indicators.bollinger import calculate_bollinger_bands
 from indicators.ema import calculate_ema
@@ -80,27 +86,16 @@ class StrategyExecutor(Strategy):
     def _evaluate_condition(self, df: pd.DataFrame, condition: Condition) -> pd.Series:
         """Evaluate one condition against prices or a calculated indicator."""
         params = condition.params.model_dump(exclude_none=True)
-        if condition.indicator == "PRICE":
-            values = df["adj close"]
-        else:
-            values = self._calculate_indicator(df, condition.indicator, params)
-            if isinstance(values, pd.DataFrame):
-                component = params.get("component", "macd")
-                if component not in values:
-                    raise ValueError(f"Invalid MACD component: '{component}'")
-                values = values[component]
+        values = self._calculate_indicator(df, condition.indicator, params)
 
         if condition.target_type == "value":
             target = condition.target_value
         else:
-            target_name, separator, target_period = str(condition.target_value).rpartition("_")
-            if not separator or not target_period.isdigit():
-                raise ValueError("Indicator targets must use the format 'INDICATOR_PERIOD'")
-            target = self._calculate_indicator(
-                df,
-                target_name,
-                {"period": int(target_period)},
-            )
+            target_name, target_params = parse_indicator_target(str(condition.target_value))
+            # Share settings such as the MACD windows, but not the period or component,
+            # which the target names itself.
+            shared = {key: value for key, value in params.items() if key not in ("period", "component")}
+            target = self._calculate_indicator(df, target_name, {**shared, **target_params})
 
         comparisons = {
             "<": values < target,
@@ -113,24 +108,26 @@ class StrategyExecutor(Strategy):
 
     def _calculate_indicator(self, df: pd.DataFrame, indicator: IndicatorName, params: dict):
         """Dispatch an indicator name to its calculation function."""
+        prices = df["adj close"]
+        period = params.get("period", DEFAULT_PERIODS.get(indicator))
         match indicator:
+            case "PRICE":
+                return prices
             case "SMA":
-                return calculate_sma(prices=df["adj close"], window=params.get("period"))
+                return calculate_sma(prices=prices, window=period)
             case "RSI":
-                return calculate_rsi(prices=df["adj close"], window=params.get("period"))
+                return calculate_rsi(prices=prices, window=period)
             case "MACD":
-                return calculate_macd(prices=df["adj close"], fast=params.get("fast_period", 12), slow=params.get("slow_period", 26), signal=params.get("signal_period", 9))
+                macd = calculate_macd(prices=prices, fast=params.get("fast_period", 12), slow=params.get("slow_period", 26), signal=params.get("signal_period", 9))
+                return macd[params.get("component", "macd")]
             case "EMA":
-                return calculate_ema(prices=df["adj close"], window=params.get("period"))
-            case "BOLLINGER_UPPER":
-                return calculate_bollinger_bands(prices=df["adj close"], window=params.get("period", 20), num_std_dev=params.get("num_std_dev", 2))["upper_band"]
-            case "BOLLINGER_MIDDLE":
-                return calculate_bollinger_bands(prices=df["adj close"], window=params.get("period", 20), num_std_dev=params.get("num_std_dev", 2))["middle_band"]
-            case "BOLLINGER_LOWER":
-                return calculate_bollinger_bands(prices=df["adj close"], window=params.get("period", 20), num_std_dev=params.get("num_std_dev", 2))["lower_band"]
+                return calculate_ema(prices=prices, window=period)
+            case "BOLLINGER_UPPER" | "BOLLINGER_MIDDLE" | "BOLLINGER_LOWER":
+                bands = calculate_bollinger_bands(prices=prices, window=period, num_std_dev=params.get("num_std_dev", 2))
+                return bands[f"{indicator.removeprefix('BOLLINGER_').lower()}_band"]
             case _:
                 raise ValueError(
-                    f"Invalid indicator: '{indicator}'. Expected one of: ['SMA', 'EMA', 'RSI', 'MACD', 'BOLLINGER_UPPER', 'BOLLINGER_MIDDLE', 'BOLLINGER_LOWER']"
+                    f"Invalid indicator: '{indicator}'. Expected one of: ['PRICE', 'SMA', 'EMA', 'RSI', 'MACD', 'BOLLINGER_UPPER', 'BOLLINGER_MIDDLE', 'BOLLINGER_LOWER']"
                 )
 
 # EXAMPLE JSON

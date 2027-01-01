@@ -242,3 +242,16 @@ def test_generate_strategy_reports_openai_failures(monkeypatch):
 
     assert error.value.status_code == 502
     assert "rate limited" in error.value.detail
+
+
+def test_generate_strategy_reports_unusable_rules(monkeypatch):
+    def unusable(prompt):
+        StrategySchema.model_validate({})
+
+    monkeypatch.setattr(backtests_module.strategy_generator, "generate_strategy", unusable)
+
+    with pytest.raises(HTTPException) as error:
+        generate_strategy(PromptRequest(prompt="Buy low"))
+
+    assert error.value.status_code == 502
+    assert "try rephrasing" in error.value.detail
