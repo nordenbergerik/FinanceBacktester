@@ -62,9 +62,12 @@ Start a backtest with `POST /api/backtests`:
   "start_date": "2019-01-01",
   "end_date": "2024-01-01",
   "cash": 10000,
+  "trading_cost_pct": 0.001,
   "strategy": "rsi_mean_reversion"
 }
 ```
+
+`trading_cost_pct` is optional and covers fees and slippage as a fraction of each trade's value, so `0.001` means 0.1%. It is charged when a position is opened, closed, or resized by a signal, and twice when flipping between long and short. The API default is `0`, the maximum is `0.1`, and the browser form starts at 0.1%. Costs are not applied to the buy-and-hold or benchmark figures, to the daily rebalancing implied by a partial `position_size`, or to a position still open on the last day.
 
 Available strategies are returned by `GET /api/backtests/strategies`. A health check is available at `GET /health`, and interactive API documentation is served at `/docs`.
 

@@ -66,7 +66,8 @@ class MetricsCalculator:
         num_years = total_days / 365.25  # 365.25 accounts for leap years
 
         # CAGR formula: (Ending Value / Beginning Value)^(1/n) - 1
-        cagr = ((cumulative_return.iloc[-1] / cumulative_return.iloc[0]) ** (1 / num_years) - 1) * 100
+        # Growth is measured from 1.0, so a cost on the first day is included.
+        cagr = (cumulative_return.iloc[-1] ** (1 / num_years) - 1) * 100
         return float(cagr)  # Convert to Python float
 
     @staticmethod
@@ -121,8 +122,8 @@ class MetricsCalculator:
         # Convert returns to cumulative product (price curve)
         cumulative_returns = (1 + asset_returns).cumprod()
 
-        # Calculate running maximum
-        running_max = cumulative_returns.expanding().max()
+        # Calculate running maximum, counting the starting value of 1.0 as the first peak
+        running_max = cumulative_returns.cummax().clip(lower=1.0)
 
         # Calculate drawdown series
         drawdown = (cumulative_returns - running_max) / running_max

@@ -80,7 +80,7 @@ def test_backtest_run_builds_expected_portfolio_and_buy_and_hold(monkeypatch):
     assert metrics_called["closing_prices"] == [100.0, 110.0, 121.0]
 
 
-def run_with_strategy(strategy, prices):
+def run_with_strategy(strategy, prices, **config):
     index = pd.date_range("2024-01-01", periods=len(prices))
     stock = pd.DataFrame({"adj close": prices}, index=index)
     market = pd.DataFrame({"adj close": np.linspace(200.0, 210.0, len(prices)) ** 1.1}, index=index)
@@ -92,6 +92,7 @@ def run_with_strategy(strategy, prices):
             start_date="2024-01-01",
             end_date="2024-12-31",
             cash=100.0,
+            **config,
         )
     )
     return backtest, backtest.run()
@@ -109,6 +110,37 @@ def test_signals_are_target_positions(signals, expected):
     backtest, _ = run_with_strategy(FakeStrategy(signals), [100.0, 110.0, 121.0])
 
     np.testing.assert_allclose(backtest.portfolio_value, expected)
+
+
+@pytest.mark.parametrize(
+    "signals, prices, expected",
+    [
+        # Open on day 1, hold, then close on day 3: 1% of the traded value each time.
+        ([1, 1, 0, 0], [100.0, 110.0, 110.0, 120.0], [99.0, 108.9, 107.811, 107.811]),
+        # Half a position costs half as much.
+        ([0.5, 0.5], [100.0, 100.0], [99.5, 99.5]),
+        # Flipping from long to short trades twice the position.
+        ([1, -1], [100.0, 100.0], [99.0, 97.02]),
+        ([0, 0], [100.0, 110.0], [100.0, 100.0]),
+    ],
+)
+def test_trading_costs_are_charged_on_position_changes(signals, prices, expected):
+    backtest, _ = run_with_strategy(FakeStrategy(signals), prices, trading_cost_pct=0.01)
+
+    np.testing.assert_allclose(backtest.portfolio_value, expected)
+
+
+def test_first_day_trading_cost_is_included_in_metrics():
+    _, result = run_with_strategy(FakeStrategy([1, 1, 1]), [100.0, 100.0, 100.0], trading_cost_pct=0.01)
+
+    assert result.metrics["max_drawdown"] == pytest.approx(0.01)
+    assert result.metrics["cagr"] < 0
+
+
+@pytest.mark.parametrize("cost", [-0.01, 0.2])
+def test_trading_cost_outside_allowed_range_is_rejected(cost):
+    with pytest.raises(ValueError, match="trading_cost_pct"):
+        run_with_strategy(FakeStrategy([1]), [100.0], trading_cost_pct=cost)
 
 
 def test_strategy_that_never_trades_keeps_cash_and_has_finite_metrics():

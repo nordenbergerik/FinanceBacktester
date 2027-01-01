@@ -15,6 +15,12 @@ class BacktestRequest(BaseModel):
 	start_date: date
 	end_date: date
 	cash: float = Field(gt=0)
+	trading_cost_pct: float = Field(
+		default=0.0,
+		ge=0,
+		le=0.1,
+		description="Fees and slippage as a fraction of each trade's value, e.g. 0.001 for 0.1%",
+	)
 	strategy: StrategyId | StrategySchema = "mock"
 
 
