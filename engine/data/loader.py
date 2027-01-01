@@ -48,7 +48,9 @@ class DataLoader:
     #-- Sources --------------------------------------------------------------------------------------------------------
     def _load_from_yfinance(self, symbol: str, start: str | date | datetime, end: str | date | datetime) -> pd.DataFrame:
         """Download OHLCV data from yfinance for a given symbol and date range."""
-        raw = yf.download(tickers=symbol, start=start, end=end, auto_adjust=False)
+        # yfinance excludes its end date, so request one more day to include ours.
+        day_after_end = (pd.Timestamp(end) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+        raw = yf.download(tickers=symbol, start=start, end=day_after_end, auto_adjust=False)
         if raw.empty:
             raise DataLoaderError(f"No data returned for {symbol} between {start} and {end}")
         if isinstance(raw.columns, pd.MultiIndex):
