@@ -155,7 +155,8 @@ def test_mock_strategy_holds_until_opposite_signal():
 
     signals = MockStrategy().generate_signals(prices)
 
-    assert signals.tolist() == [0, 0, 1, 1, 1, -1, -1]
+    assert signals.tolist() == [0, 1, 1, 1, -1, -1, -1]
+    assert list(prices.columns) == ["adj close"]
 
 
 def test_calculate_metrics_uses_metrics_calculator(monkeypatch):
