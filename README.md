@@ -48,6 +48,8 @@ The frontend loads the available strategies from the backend at runtime:
 | `sma_trend` | SMA trend | Enters while price is above the 200-day SMA |
 | `ema_momentum` | EMA momentum | Enters while price is above the 20-day EMA, with a stop loss |
 
+Stop loss and take profit are checked against the entry price at each close. After either one triggers, the strategy stays out until its entry rule has stopped being met and is then met again.
+
 Strategies using indicator conditions are validated by `StrategySchema` and executed by `StrategyExecutor`. This makes it possible to add new presets without changing the API or frontend contract.
 
 The strategy schema only permits supported indicators (`PRICE`, `SMA`, `EMA`, `RSI`, `MACD`, and the Bollinger bands) and comparison operators (`<`, `>`, `==`, `<=`, `>=`). Indicator parameters are constrained to the fields understood by the executor: `period`, `fast_period`, `slow_period`, `signal_period`, `num_std_dev`, and `component`. Unsupported fields are rejected.

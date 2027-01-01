@@ -1,3 +1,5 @@
+from datetime import date, datetime
+
 import pandas as pd
 import pytest
 
@@ -101,10 +103,24 @@ def test_load_yfinance_uses_yf_download(monkeypatch):
 
     assert downloaded["tickers"] == "AAPL"
     assert downloaded["start"] == "2024-01-01"
-    assert downloaded["end"] == "2024-01-01"
+    assert downloaded["end"] == "2024-01-02"
     assert downloaded["auto_adjust"] is False
     assert df.index.name == "timestamp"
     assert df.loc[pd.Timestamp("2024-01-01"), "adj close"] == 100.5
+
+
+@pytest.mark.parametrize("end", ["2024-01-03", date(2024, 1, 3), datetime(2024, 1, 3)])
+def test_load_yfinance_includes_the_end_date(monkeypatch, end):
+    def fake_download(tickers, start, end, auto_adjust):
+        days = pd.date_range(start, end, inclusive="left")  # yfinance excludes the end date
+        columns = ["Open", "High", "Low", "Close", "Adj Close", "Volume"]
+        return pd.DataFrame(100.0, index=days, columns=columns)
+
+    monkeypatch.setattr("engine.data.loader.yf.download", fake_download)
+
+    df = DataLoader().load("AAPL", "2024-01-01", end, "yfinance")
+
+    assert list(df.index) == list(pd.date_range("2024-01-01", "2024-01-03"))
 
 
 def test_load_yfinance_keeps_adjusted_close_for_split_adjusted_data(monkeypatch):

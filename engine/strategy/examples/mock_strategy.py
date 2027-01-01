@@ -10,13 +10,13 @@ class MockStrategy(Strategy):
     def generate_signals(self, df: pd.DataFrame) -> pd.Series:
         """Generate long/short signals using a price momentum threshold.
 
-        Positions are set to 1 when the previous adjusted close is significantly above the adjusted close two days ago,
+        Positions are set to 1 when the adjusted close is significantly above the previous adjusted close,
         and -1 when price has dropped sharply. A position is held until the opposite signal occurs.
         """
-        signals = pd.Series(float("nan"), index=df.index)
-        df['prev_adj_close'] = df['adj close'].shift(1)
-        df['prev_prev_adj_close'] = df['adj close'].shift(2)
+        prices = df["adj close"]
+        previous_prices = prices.shift(1)
         threshold = 0.02
-        signals[(df['prev_adj_close'] > df['prev_prev_adj_close'] * (1 + threshold))] = 1
-        signals[(df['prev_adj_close'] < df['prev_prev_adj_close'] * (1 - threshold))] = -1
+        signals = pd.Series(float("nan"), index=df.index)
+        signals[prices > previous_prices * (1 + threshold)] = 1
+        signals[prices < previous_prices * (1 - threshold)] = -1
         return signals.ffill().fillna(0)

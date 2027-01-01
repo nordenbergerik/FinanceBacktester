@@ -116,6 +116,30 @@ def test_risk_management_is_applied_from_entry_price(prices, risk_management, ex
     assert executor.generate_signals(pd.DataFrame({"adj close": prices})).tolist() == expected
 
 
+@pytest.mark.parametrize(
+    "prices, risk_management, expected",
+    [
+        # Still above the entry level of 50 after the exit, so it stays out.
+        ([100.0, 94.0, 96.0, 98.0], {"stop_loss_pct": 0.05}, [1.0, 0.0, 0.0, 0.0]),
+        ([100.0, 106.0, 108.0, 110.0], {"take_profit_pct": 0.05}, [1.0, 0.0, 0.0, 0.0]),
+        # Dropping below 50 resets the entry rule, so the next rise above it buys again.
+        ([100.0, 94.0, 40.0, 60.0], {"stop_loss_pct": 0.05}, [1.0, 0.0, 0.0, 1.0]),
+        # If the rule is already unmet when the stop triggers, no further wait is needed.
+        ([100.0, 40.0, 60.0], {"stop_loss_pct": 0.05}, [1.0, 0.0, 1.0]),
+    ],
+)
+def test_reentry_after_risk_exit_waits_for_entry_rule_to_reset(prices, risk_management, expected):
+    executor = StrategyExecutor(
+        make_strategy(
+            [price_condition(">", 50)],
+            [price_condition(">", 200)],
+            risk_management=risk_management,
+        )
+    )
+
+    assert executor.generate_signals(pd.DataFrame({"adj close": prices})).tolist() == expected
+
+
 @pytest.mark.parametrize("band", ["BOLLINGER_UPPER", "BOLLINGER_MIDDLE", "BOLLINGER_LOWER"])
 def test_bollinger_bands_work_as_indicator_and_target(band):
     prices = pd.DataFrame({"adj close": [10.0, 12.0, 20.0, 5.0]})
