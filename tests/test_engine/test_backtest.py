@@ -8,6 +8,7 @@ from engine.backtest import Backtest
 from engine.backtest_config import BacktestConfig
 from engine.data.loader import DataLoader
 from engine.strategy.base import Strategy
+from engine.strategy.examples.mock_strategy import MockStrategy
 
 
 class FakeStrategy(Strategy):
@@ -50,7 +51,7 @@ def test_backtest_run_builds_expected_portfolio_and_buy_and_hold(monkeypatch):
 
     monkeypatch.setattr(backtest_module.Backtest, "calculate_metrics", fake_calculate_metrics)
 
-    strategy = FakeStrategy([1, 0, 0])
+    strategy = FakeStrategy([1, 1, 1])
     config = BacktestConfig(
         strategy=strategy,
         symbol="TEST",
@@ -77,6 +78,52 @@ def test_backtest_run_builds_expected_portfolio_and_buy_and_hold(monkeypatch):
     assert metrics_called["start_date"] == pd.to_datetime("2024-01-01").date()
     assert metrics_called["end_date"] == pd.to_datetime("2024-01-03").date()
     assert metrics_called["closing_prices"] == [100.0, 110.0, 121.0]
+
+
+def run_with_strategy(strategy, prices):
+    index = pd.date_range("2024-01-01", periods=len(prices))
+    stock = pd.DataFrame({"adj close": prices}, index=index)
+    market = pd.DataFrame({"adj close": np.linspace(200.0, 210.0, len(prices)) ** 1.1}, index=index)
+    backtest = Backtest(
+        BacktestConfig(
+            strategy=strategy,
+            symbol="TEST",
+            loader=FakeLoader({"TEST": stock, "^GSPC": market}),
+            start_date="2024-01-01",
+            end_date="2024-12-31",
+            cash=100.0,
+        )
+    )
+    return backtest, backtest.run()
+
+
+@pytest.mark.parametrize(
+    "signals, expected",
+    [
+        ([1, 0, 0], [100.0, 110.0, 110.0]),  # 0 closes the position
+        ([1, np.nan, np.nan], [100.0, 110.0, 121.0]),  # NaN keeps it
+        ([0.5, 0.5, 0.5], [100.0, 105.0, 110.25]),  # fractions scale it
+    ],
+)
+def test_signals_are_target_positions(signals, expected):
+    backtest, _ = run_with_strategy(FakeStrategy(signals), [100.0, 110.0, 121.0])
+
+    np.testing.assert_allclose(backtest.portfolio_value, expected)
+
+
+def test_strategy_that_never_trades_keeps_cash_and_has_finite_metrics():
+    backtest, result = run_with_strategy(FakeStrategy([0, 0, 0]), [100.0, 110.0, 90.0])
+
+    assert backtest.portfolio_value.tolist() == [100.0, 100.0, 100.0]
+    assert all(np.isfinite(value) for value in result.metrics.values())
+
+
+def test_mock_strategy_holds_until_opposite_signal():
+    prices = pd.DataFrame({"adj close": [100.0, 110.0, 110.0, 110.0, 90.0, 90.0, 90.0]})
+
+    signals = MockStrategy().generate_signals(prices)
+
+    assert signals.tolist() == [0, 0, 1, 1, 1, -1, -1]
 
 
 def test_calculate_metrics_uses_metrics_calculator(monkeypatch):

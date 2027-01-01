@@ -53,4 +53,18 @@ def test_calmar_ratio_combines_cagr_and_drawdown():
 
     expected_cagr = MetricsCalculator.cagr(returns, "2024-01-01", "2025-01-01")
     expected_drawdown = MetricsCalculator.max_drawdown(returns)
-    assert result == pytest.approx(expected_cagr / expected_drawdown)
+    assert result == pytest.approx(expected_cagr / 100 / expected_drawdown)
+
+
+def test_sortino_ratio_uses_losing_periods():
+    returns = pd.Series([0.03, -0.01, 0.02, -0.02])
+
+    # mean 0.005, downside deviation sqrt((0.01**2 + 0.02**2) / 4)
+    assert MetricsCalculator.sortino_ratio(returns) == pytest.approx(0.005 / 0.000125**0.5)
+
+
+def test_ratios_return_zero_without_losses():
+    returns = pd.Series([0.0, 0.0, 0.0])
+
+    assert MetricsCalculator.sortino_ratio(returns) == 0.0
+    assert MetricsCalculator.calmar_ratio(returns, "2024-01-01", "2025-01-01") == 0.0

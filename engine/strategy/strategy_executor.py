@@ -17,17 +17,27 @@ class StrategyExecutor(Strategy):
         self.strategy = StrategySchema(**strategy)
 
     def generate_signals(self, df: pd.DataFrame):
-        """Generate position signals, including configured risk exits."""
-        entry_conditions = self._evaluate_entry_conditions(df)
-        exit_conditions = self._evaluate_exit_conditions(df)
-        stop_loss, take_profit, _ = self._evaluate_risk_management(df)
-        exit_conditions = exit_conditions | stop_loss | take_profit
+        """Generate target positions, including configured risk exits.
 
-        # Store the position state, so an entry is held until an exit occurs.
-        positions = pd.Series(index=df.index, dtype="float64")
-        positions.loc[entry_conditions] = 1.0
-        positions.loc[exit_conditions] = 0.0
-        return positions.ffill().fillna(0.0)
+        A position is entered at the close of the day its entry conditions are met.
+        Stop loss and take profit are measured from that close. An exit takes
+        priority over an entry on the same day.
+        """
+        entries = self._evaluate_entry_conditions(df)
+        exits = self._evaluate_exit_conditions(df)
+        risk = self.strategy.risk_management
+
+        positions = []
+        entry_price = None
+        for price, enter, leave in zip(df["adj close"], entries, exits):
+            if entry_price is not None:
+                if leave or self._risk_exit_triggered(price / entry_price - 1):
+                    entry_price = None
+            elif enter and not leave:
+                entry_price = price
+            positions.append(0.0 if entry_price is None else risk.position_size)
+
+        return pd.Series(positions, index=df.index, dtype="float64")
 
     def _evaluate_strategy(self, df: pd.DataFrame) -> pd.Series:
         """Evaluate the strategy's entry conditions for the supplied prices."""
@@ -47,22 +57,12 @@ class StrategyExecutor(Strategy):
         exit_results = [self._evaluate_condition(df, cond) for cond in exit_conditions]
         return self._logic_operator(exit_results, exit_logic_operator, df.index)
 
-    def _evaluate_risk_management(self, df: pd.DataFrame) -> tuple[pd.Series, pd.Series, float]:
-        """Identify stop-loss and take-profit triggers from daily price returns."""
-        closing_prices = df["adj close"]
-        stop_loss_pct = self.strategy.risk_management.stop_loss_pct
-        take_profit_pct = self.strategy.risk_management.take_profit_pct
-        position_size = self.strategy.risk_management.position_size
-        price_returns = closing_prices.pct_change().fillna(0)
-        if stop_loss_pct is not None:
-            stop_loss_triggered = price_returns < -stop_loss_pct
-        else:
-            stop_loss_triggered = pd.Series([False] * len(df), index=df.index)
-        if take_profit_pct is not None:
-            take_profit_triggered = price_returns > take_profit_pct
-        else:
-            take_profit_triggered = pd.Series([False] * len(df), index=df.index)
-        return stop_loss_triggered, take_profit_triggered, position_size
+    def _risk_exit_triggered(self, return_since_entry: float) -> bool:
+        """Check whether the return since entry has reached the stop loss or take profit."""
+        risk = self.strategy.risk_management
+        if risk.stop_loss_pct is not None and return_since_entry <= -risk.stop_loss_pct:
+            return True
+        return risk.take_profit_pct is not None and return_since_entry >= risk.take_profit_pct
 
     def _logic_operator(self, results: list[pd.Series], operator: str, index) -> pd.Series:
         """Combine condition results row by row using AND or OR logic."""
@@ -93,7 +93,7 @@ class StrategyExecutor(Strategy):
         if condition.target_type == "value":
             target = condition.target_value
         else:
-            target_name, separator, target_period = str(condition.target_value).partition("_")
+            target_name, separator, target_period = str(condition.target_value).rpartition("_")
             if not separator or not target_period.isdigit():
                 raise ValueError("Indicator targets must use the format 'INDICATOR_PERIOD'")
             target = self._calculate_indicator(
@@ -123,11 +123,11 @@ class StrategyExecutor(Strategy):
             case "EMA":
                 return calculate_ema(prices=df["adj close"], window=params.get("period"))
             case "BOLLINGER_UPPER":
-                return calculate_bollinger_bands(prices=df["adj close"], window=params.get("period"), num_std_dev=params.get("num_std_dev", 2))[0]
+                return calculate_bollinger_bands(prices=df["adj close"], window=params.get("period", 20), num_std_dev=params.get("num_std_dev", 2))["upper_band"]
             case "BOLLINGER_MIDDLE":
-                return calculate_bollinger_bands(prices=df["adj close"], window=params.get("period"), num_std_dev=params.get("num_std_dev", 2))[1]
+                return calculate_bollinger_bands(prices=df["adj close"], window=params.get("period", 20), num_std_dev=params.get("num_std_dev", 2))["middle_band"]
             case "BOLLINGER_LOWER":
-                return calculate_bollinger_bands(prices=df["adj close"], window=params.get("period"), num_std_dev=params.get("num_std_dev", 2))[2]
+                return calculate_bollinger_bands(prices=df["adj close"], window=params.get("period", 20), num_std_dev=params.get("num_std_dev", 2))["lower_band"]
             case _:
                 raise ValueError(
                     f"Invalid indicator: '{indicator}'. Expected one of: ['SMA', 'EMA', 'RSI', 'MACD', 'BOLLINGER_UPPER', 'BOLLINGER_MIDDLE', 'BOLLINGER_LOWER']"

@@ -6,5 +6,9 @@ class Strategy(ABC):
 
     @abstractmethod
     def generate_signals(self, df: pd.DataFrame) -> pd.Series:
-        """Return a series of trading signals for the provided market data."""
+        """Return the target position for each row of the provided market data.
+
+        Values are fractions of capital from -1 (fully short) to 1 (fully long).
+        0 means no position, and NaN means keep the previous position.
+        """
         pass
