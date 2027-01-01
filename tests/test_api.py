@@ -4,11 +4,12 @@ import pandas as pd
 import plotly.graph_objs as go
 import pytest
 from fastapi import HTTPException
+from openai import OpenAIError
 from pydantic import ValidationError
 
 import api.routes.backtests as backtests_module
-from api.routes.backtests import list_strategies, run_backtest
-from api.schemas import BacktestRequest
+from api.routes.backtests import generate_strategy, list_strategies, run_backtest
+from api.schemas import BacktestRequest, PromptRequest
 from engine.strategy.examples.presets import get_strategy_preset
 from engine.strategy.strategy_schema import StrategySchema
 from engine.strategy.strategy_executor import StrategyExecutor
@@ -218,3 +219,26 @@ def test_run_backtest_executes_generated_strategy(monkeypatch):
     assert captured_configs[0].trading_cost_pct == 0.001
     assert isinstance(captured_configs[0].strategy, StrategyExecutor)
     assert captured_configs[0].strategy.strategy.name == "Generated RSI strategy"
+
+
+def test_generate_strategy_without_api_key_returns_clear_error(monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+
+    with pytest.raises(HTTPException) as error:
+        generate_strategy(PromptRequest(prompt="Buy low"))
+
+    assert error.value.status_code == 503
+    assert "OPENAI_API_KEY" in error.value.detail
+
+
+def test_generate_strategy_reports_openai_failures(monkeypatch):
+    def fail(prompt):
+        raise OpenAIError("rate limited")
+
+    monkeypatch.setattr(backtests_module.strategy_generator, "generate_strategy", fail)
+
+    with pytest.raises(HTTPException) as error:
+        generate_strategy(PromptRequest(prompt="Buy low"))
+
+    assert error.value.status_code == 502
+    assert "rate limited" in error.value.detail

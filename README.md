@@ -132,7 +132,7 @@ The strategy generator reads the API key from the backend environment variable `
 OPENAI_API_KEY=your_openai_api_key
 ```
 
-Restart the backend after adding or changing the key. Never put the key in frontend code or send it to the browser.
+The key is only needed for AI Studio. Without it, the presets still work and strategy generation returns a clear error. Restart the backend after adding or changing the key. Never put the key in frontend code or send it to the browser.
 
 The backtest response includes:
 

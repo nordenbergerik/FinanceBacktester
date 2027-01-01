@@ -11,7 +11,20 @@ from engine.strategy.strategy_schema import StrategySchema
 
 load_dotenv()
 
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+
+class MissingApiKeyError(RuntimeError):
+    """Raised when a strategy is requested but no OpenAI API key is configured."""
+
+
+def _get_client() -> OpenAI:
+    """Create the OpenAI client when it is needed, so the API can start without a key."""
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        raise MissingApiKeyError(
+            "AI Studio needs an OpenAI API key. Set OPENAI_API_KEY in .env and restart the backend."
+        )
+    return OpenAI(api_key=api_key)
+
 
 class IndicatorName(str, Enum):
     PRICE = "PRICE"
@@ -42,7 +55,7 @@ def generate_strategy(prompt: str, max_tokens: int = 500) -> StrategySchema:
         StrategySchema: A parsed strategy schema object.
     """
 
-    response = client.beta.chat.completions.parse(
+    response = _get_client().beta.chat.completions.parse(
         model="gpt-4o",
         messages=[
             {

@@ -1,6 +1,7 @@
 import json
 
 from fastapi import APIRouter, HTTPException
+from openai import OpenAIError
 
 from api.schemas import BacktestRequest, BacktestResponse, PromptRequest, StrategySummary
 from engine.backtest import Backtest
@@ -69,4 +70,9 @@ def run_backtest(request: BacktestRequest) -> BacktestResponse:
 
 @router.post("/generate_strategy", response_model=StrategySchema)
 def generate_strategy(prompt_request: PromptRequest) -> StrategySchema:
-	return strategy_generator.generate_strategy(prompt=prompt_request.prompt)
+	try:
+		return strategy_generator.generate_strategy(prompt=prompt_request.prompt)
+	except strategy_generator.MissingApiKeyError as error:
+		raise HTTPException(status_code=503, detail=str(error)) from error
+	except OpenAIError as error:
+		raise HTTPException(status_code=502, detail=f"OpenAI request failed: {error}") from error
