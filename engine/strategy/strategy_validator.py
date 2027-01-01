@@ -5,10 +5,10 @@ from engine.strategy.strategy_schema import StrategySchema
 def validate_strategy(strategy):
     """
     Validate the strategy dictionary against the StrategySchema.
-    Raises a ValidationError if the strategy is invalid.
+    Raises a ValueError if the strategy is invalid.
     """
     try:
-        x = StrategySchema(**strategy)
+        StrategySchema(**strategy)
         _validate_entry_exit_rules(strategy.get("entry_rules", {}))
         _validate_entry_exit_rules(strategy.get("exit_rules", {}))
         _validate_risk_management(strategy.get("risk_management", {}))

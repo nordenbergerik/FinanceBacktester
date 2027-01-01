@@ -90,7 +90,7 @@ class StrategySchema(BaseModel):
 # EXAMPLE JSON
 # {
 #   "name": "RSI Mean Reversion",
-#   "description": "Köp vid översålt läge över långsiktig trend",
+#   "description": "Buy when oversold during a long-term uptrend",
 #   "entry_rules": {
 #     "logic": "AND",
 #     "conditions": [

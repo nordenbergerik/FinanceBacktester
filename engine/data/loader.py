@@ -42,10 +42,10 @@ class DataLoader:
             raise DataLoaderError(f"Unknown source: {source}")
         df = self._normalize(raw, symbol)
         df = self._filter_date_range(df, start, end)
-        self._validate_bars(df, symbol)
+        self._mark_invalid_bars(df, symbol)
         return df
     
-    #-- Sources --------------------------------------------------------------------------------------------------------
+    # -- Sources --
     def _load_from_yfinance(self, symbol: str, start: str | date | datetime, end: str | date | datetime) -> pd.DataFrame:
         """Download OHLCV data from yfinance for a given symbol and date range."""
         # yfinance excludes its end date, so request one more day to include ours.
@@ -67,7 +67,7 @@ class DataLoader:
         df = pd.read_csv(path, parse_dates=["date"], index_col="date")
         return df.loc[pd.Timestamp(start) : pd.Timestamp(end)]
                 
-    #-- Normalization --------------------------------------------------------------------------------------------------------
+    # -- Normalization --
     def _normalize(self, raw: pd.DataFrame, symbol: str) -> pd.DataFrame:
         """Normalize raw market data into a clean OHLCV DataFrame."""
         df = raw.rename(columns={c: c.lower() for c in raw.columns})
@@ -98,13 +98,16 @@ class DataLoader:
 
         return df.loc[pd.Timestamp(start) : pd.Timestamp(end)]
     
-    #-- Validation --------------------------------------------------------------------------------------------------------
-    def _validate_bars(self, df: pd.DataFrame, symbol: str) -> None:
-        """Round-trip every row through Bar to catch malformed OHLC data."""
+    # -- Validation --
+    def _mark_invalid_bars(self, df: pd.DataFrame, symbol: str) -> None:
+        """Set the adjusted close to NaN on days with impossible prices, such as a low above the high.
+
+        The backtest drops days without an adjusted close, so one bad day does not stop a run.
+        """
         if df.empty:
             raise DataLoaderError(f"{symbol}: no data left after filtering/cleaning")
-        errors: list[str] = []
         for timestamp, row in df.iterrows():
+            # Bar raises ValueError when the prices of a day contradict each other.
             try:
                 Bar(
                     symbol=symbol,
@@ -115,5 +118,5 @@ class DataLoader:
                     close=row.get("close", row["adj close"]),
                     volume=row["volume"],
                 )
-            except ValueError as e:
+            except ValueError:
                 df.loc[timestamp, "adj close"] = np.nan

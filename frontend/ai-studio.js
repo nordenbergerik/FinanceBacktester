@@ -41,6 +41,7 @@ function setStatus(message, state = 'success') {
     statusMessage.dataset.state = state;
 }
 
+// Turns a rule into readable text, such as "EMA period 20 > EMA_50".
 function formatCondition(condition) {
     const parameters = Object.entries(condition.params || {})
         .filter(([, value]) => value !== null && value !== undefined)
@@ -111,7 +112,8 @@ function updatePromptCount() {
     promptCount.textContent = `${promptInput.value.length} / 1000`;
 }
 
-function errorMessage(body, status) {
+// FastAPI returns a text for most errors, but a list of issues for invalid input.
+function getErrorMessage(body, status) {
     if (typeof body?.detail === 'string') return body.detail;
     if (Array.isArray(body?.detail)) {
         return body.detail.map((issue) => issue.msg || JSON.stringify(issue)).join(' ');
@@ -139,7 +141,7 @@ form.addEventListener('submit', async (event) => {
             body: JSON.stringify({ prompt })
         });
         const strategy = await response.json();
-        if (!response.ok) throw new Error(errorMessage(strategy, response.status));
+        if (!response.ok) throw new Error(getErrorMessage(strategy, response.status));
 
         localStorage.setItem('generatedStrategy', JSON.stringify(strategy));
         renderStrategy(strategy);

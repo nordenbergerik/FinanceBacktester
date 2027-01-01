@@ -159,7 +159,7 @@ def test_invalid_logic_operator_is_rejected():
     )
 
     with pytest.raises(ValueError, match="Invalid logic operator"):
-        executor._logic_operator([pd.Series([True])], "XOR", pd.RangeIndex(1))
+        executor._combine_conditions([pd.Series([True])], "XOR", pd.RangeIndex(1))
 
 
 def test_macd_can_be_compared_with_its_signal_line():
