@@ -142,6 +142,8 @@ The backtest response includes:
 - Daily portfolio values
 - A `performance_chart` object with Plotly `data` and `layout` for rendering the stock, benchmark, and strategy cumulative returns
 
+In `metrics`, `buy_and_hold_return`, `cagr`, `max_drawdown`, and `alpha` are percentages, so `25.0` means 25%. `alpha`, `sharpe`, and `sortino_ratio` are annualized using 252 trading days and a risk-free rate of 0. `beta` and `calmar_ratio` are plain ratios.
+
 The static frontend displays this chart after a successful backtest. It uses Plotly.js from the Plotly CDN, so the browser needs access to that CDN.
 
 ## Run Locally
@@ -185,4 +187,4 @@ tests/                Automated tests by subsystem
 
 ## Scope and Next Steps
 
-The current implementation is intentionally focused on a reliable single-run workflow. Natural next steps include persisted backtest history, transaction costs and slippage, richer chart serialization, asynchronous job execution for long data ranges, and HTTP-level API integration tests.
+The current implementation is intentionally focused on a reliable single-run workflow. Natural next steps include persisted backtest history, richer chart serialization, asynchronous job execution for long data ranges, and HTTP-level API integration tests.

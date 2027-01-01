@@ -5,9 +5,15 @@ import numpy as np
 import pandas as pd
 
 
+TRADING_DAYS_PER_YEAR = 252
+
 
 class MetricsCalculator:
-    """Utility methods for portfolio performance and risk metric calculation."""
+    """Utility methods for portfolio performance and risk metric calculation.
+
+    Returns, drawdown, and alpha are percentages (25.0 means 25%). Sharpe, Sortino,
+    and alpha are annualized from daily returns.
+    """
 
     @staticmethod
     def buy_and_hold_return(closing_prices: pd.Series) -> float:
@@ -92,13 +98,13 @@ class MetricsCalculator:
             risk_free_rate: Annual risk-free rate as a decimal.
 
         Returns:
-            Sharpe ratio (annualized if daily returns are daily).
+            Annualized Sharpe ratio.
         """
         returns = np.asarray(asset_returns, dtype=float)
         if returns.size == 0:
             raise ValueError("asset_returns must contain at least one value")
 
-        daily_risk_free = risk_free_rate / 252
+        daily_risk_free = risk_free_rate / TRADING_DAYS_PER_YEAR
         excess_returns = returns - daily_risk_free
         mean_excess = np.mean(excess_returns)
         std_excess = np.std(excess_returns, ddof=1)
@@ -106,7 +112,7 @@ class MetricsCalculator:
         if std_excess == 0:
             return 0.0
 
-        return float(mean_excess / std_excess)
+        return float(mean_excess / std_excess * np.sqrt(TRADING_DAYS_PER_YEAR))
 
     @staticmethod
     def max_drawdown(asset_returns):
@@ -117,7 +123,7 @@ class MetricsCalculator:
             returns_series: Series of daily returns (e.g., 0.01 for 1%)
 
         Returns:
-            Maximum drawdown as a decimal (e.g., 0.25 for 25%)
+            Maximum drawdown as a percentage (e.g., 25.0 for 25%)
         """
         # Convert returns to cumulative product (price curve)
         cumulative_returns = (1 + asset_returns).cumprod()
@@ -131,7 +137,7 @@ class MetricsCalculator:
         # Find maximum drawdown
         max_drawdown = drawdown.min()
 
-        return float(abs(max_drawdown))
+        return float(abs(max_drawdown)) * 100
 
     @staticmethod
     def alpha(asset_returns, market_returns, risk_free_rate=0.0):
@@ -139,23 +145,21 @@ class MetricsCalculator:
         Calculate Alpha of an asset.
 
         Args:
-            asset_returns: Series of asset returns
-            market_returns: Series of market returns
+            asset_returns: Series of daily asset returns
+            market_returns: Series of daily market returns
             risk_free_rate: Annualized risk-free rate (default: 0)
 
         Returns:
-            Alpha coefficient
+            Annualized alpha as a percentage
         """
         beta = MetricsCalculator.beta(asset_returns, market_returns)
-        excess_market_return = market_returns - risk_free_rate
-        excess_asset_return = asset_returns - risk_free_rate
+        daily_risk_free = risk_free_rate / TRADING_DAYS_PER_YEAR
+        excess_market_return = market_returns - daily_risk_free
+        excess_asset_return = asset_returns - daily_risk_free
 
-        # Calculate predicted return based on CAPM
-        predicted_return = risk_free_rate + beta * excess_market_return
-
-        # Alpha is the difference between actual and predicted return
-        alpha = (excess_asset_return - predicted_return).mean()
-        return alpha
+        # Alpha is the excess return that CAPM does not explain by market exposure
+        daily_alpha = (excess_asset_return - beta * excess_market_return).mean()
+        return float(daily_alpha * TRADING_DAYS_PER_YEAR * 100)
 
     @staticmethod
     def beta(asset_returns, market_returns):
@@ -186,14 +190,14 @@ class MetricsCalculator:
             risk_free_rate: Annual risk-free rate as a decimal.
 
         Returns:
-            Daily Sortino ratio using downside deviation instead of total volatility,
+            Annualized Sortino ratio using downside deviation instead of total volatility,
             or 0.0 when there are no losing periods.
         """
-        excess_returns = np.asarray(asset_returns, dtype=float) - risk_free_rate / 252
+        excess_returns = np.asarray(asset_returns, dtype=float) - risk_free_rate / TRADING_DAYS_PER_YEAR
         downside_deviation = np.sqrt(np.mean(np.minimum(excess_returns, 0) ** 2))
         if downside_deviation == 0:
             return 0.0
-        return float(np.mean(excess_returns) / downside_deviation)
+        return float(np.mean(excess_returns) / downside_deviation * np.sqrt(TRADING_DAYS_PER_YEAR))
 
     @staticmethod
     def calmar_ratio(asset_returns, start_date: str | date | datetime, end_date: str | date | datetime):
@@ -213,6 +217,5 @@ class MetricsCalculator:
         cagr = MetricsCalculator.cagr(asset_returns=asset_returns, start_date=start_date, end_date=end_date)
         if max_drawdown == 0:
             return 0.0
-        # CAGR is a percentage while drawdown is a decimal.
-        calmar_ratio = cagr / 100 / max_drawdown
+        calmar_ratio = cagr / max_drawdown
         return calmar_ratio
