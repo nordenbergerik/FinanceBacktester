@@ -54,6 +54,7 @@ class Backtest:
         self.cash = config.cash
         self.portfolio_value = [config.cash]
         self.shares = config.shares
+        self.trading_cost_pct = config.trading_cost_pct
     
     def run(self) -> BacktestResult:
         """Run the backtest and produce a result object with performance data.
@@ -87,7 +88,13 @@ class Backtest:
 
         # The strategy return uses the prior day's position, because today's return is realized
         # only when the position was held at the start of the day.
-        strategy_returns = positions.shift(1).fillna(0) * price_returns
+        previous_positions = positions.shift(1).fillna(0)
+        gross_returns = previous_positions * price_returns
+
+        # Trades happen at the close, so each day's cost is taken from that day's closing value.
+        # Turnover is the traded share of the portfolio: 1 to open or close, 2 to flip long/short.
+        turnover = (positions - previous_positions).abs()
+        strategy_returns = (1 + gross_returns) * (1 - self.trading_cost_pct * turnover) - 1
 
         # Calculate the cumulative return (starting at 1.0)
         strategy_cum_returns = (1 + strategy_returns).cumprod()

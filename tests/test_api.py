@@ -41,6 +41,7 @@ def test_strategy_list_matches_registered_presets():
         {"symbol": "", "start_date": "2024-01-01", "end_date": "2024-01-02", "cash": 1000},
         {"symbol": "AAPL", "start_date": "2024-01-01", "end_date": "2024-01-02", "cash": 0},
         {"symbol": "AAPL", "start_date": "2024-01-01", "end_date": "2024-01-02", "cash": 1000, "strategy": "unknown"},
+        {"symbol": "AAPL", "start_date": "2024-01-01", "end_date": "2024-01-02", "cash": 1000, "trading_cost_pct": -0.01},
     ],
 )
 def test_backtest_request_rejects_invalid_values(payload):
@@ -207,11 +208,13 @@ def test_run_backtest_executes_generated_strategy(monkeypatch):
             start_date="2024-01-01",
             end_date="2024-01-02",
             cash=1000,
+            trading_cost_pct=0.001,
             strategy=custom_strategy,
         )
     )
 
     assert result.strategy == "Generated RSI strategy"
     assert len(captured_configs) == 1
+    assert captured_configs[0].trading_cost_pct == 0.001
     assert isinstance(captured_configs[0].strategy, StrategyExecutor)
     assert captured_configs[0].strategy.strategy.name == "Generated RSI strategy"

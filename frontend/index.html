@@ -103,6 +103,13 @@
                             <span class="input-suffix">USD</span>
                         </div>
 
+                        <label class="field-label" for="trading-cost">Trading cost (fees and slippage)</label>
+                        <div class="money-field">
+                            <span class="input-prefix" aria-hidden="true">%</span>
+                            <input id="trading-cost" name="trading-cost" type="number" min="0" max="10" step="0.01" value="0.1" required>
+                            <span class="input-suffix">PER TRADE</span>
+                        </div>
+
                         <label class="field-label" for="strategy-select">Strategy</label>
                         <select class="text-input select-input" id="strategy-select" name="strategy">
                             <option value="mock">Mock Strategy</option>

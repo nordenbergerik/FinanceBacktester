@@ -187,6 +187,7 @@ form.addEventListener('submit', async (event) => {
         start_date: formData.get('start-date'),
         end_date: formData.get('end-date'),
         cash: Number(formData.get('capital')),
+        trading_cost_pct: Number(formData.get('trading-cost')) / 100,
         strategy
     };
 

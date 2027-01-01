@@ -43,6 +43,7 @@ def run_backtest(request: BacktestRequest) -> BacktestResponse:
 			start_date=request.start_date,
 			end_date=request.end_date,
 			cash=request.cash,
+			trading_cost_pct=request.trading_cost_pct,
 		)
 		backtest = Backtest(config)
 		result = backtest.run()

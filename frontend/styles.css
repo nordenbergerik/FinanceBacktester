@@ -469,7 +469,8 @@ h2 {
 }
 
 #symbol,
-#capital {
+#capital,
+#trading-cost {
     width: 100%;
     min-width: 0;
     border: 0;
@@ -484,12 +485,15 @@ h2 {
     text-transform: uppercase;
 }
 
-#capital {
+#capital,
+#trading-cost {
     appearance: textfield;
 }
 
 #capital::-webkit-inner-spin-button,
-#capital::-webkit-outer-spin-button {
+#capital::-webkit-outer-spin-button,
+#trading-cost::-webkit-inner-spin-button,
+#trading-cost::-webkit-outer-spin-button {
     margin: 0;
     appearance: none;
 }
