@@ -73,12 +73,16 @@ function updateStrategyDescription() {
         || 'The selected strategy will be applied to the historical price series.';
 }
 
+// Labels that cannot be derived from the metric name.
+const metricLabels = { benchmark_return: 'S&P 500 Return' };
+
 function prettifyMetricName(name) {
+    if (name in metricLabels) return metricLabels[name];
     return name.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 // Metrics the API returns as percentages. The others are plain ratios.
-const percentageMetrics = new Set(['buy_and_hold_return', 'cagr', 'max_drawdown', 'alpha']);
+const percentageMetrics = new Set(['strategy_return', 'buy_and_hold_return', 'benchmark_return', 'cagr', 'max_drawdown', 'alpha']);
 
 function formatMetric(name, number) {
     if (!Number.isFinite(number)) return '—';

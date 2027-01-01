@@ -27,6 +27,16 @@ class MetricsCalculator:
         return ((final_price / starting_price) - 1) * 100
 
     @staticmethod
+    def total_return(asset_returns: pd.Series) -> float:
+        """
+        Calculate the total compounded return from daily returns.
+
+        Returns:
+            Percentage return over the full period.
+        """
+        return float(((1 + asset_returns).prod() - 1) * 100)
+
+    @staticmethod
     def cagr(asset_returns, start_date: str | date | datetime, end_date: str | date | datetime) -> float:
         """
         Calculate Compound Annual Growth Rate (CAGR) from daily returns.
