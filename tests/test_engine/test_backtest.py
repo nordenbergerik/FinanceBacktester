@@ -4,7 +4,7 @@ import plotly.graph_objs as go
 import pytest
 
 import engine.backtest as backtest_module
-from engine.backtest import Backtest
+from engine.backtest import BENCHMARK_SYMBOL, Backtest
 from engine.backtest_config import BacktestConfig
 from engine.data.loader import DataLoader
 from engine.strategy.base import Strategy
@@ -55,7 +55,7 @@ def test_backtest_run_builds_expected_portfolio_and_buy_and_hold(monkeypatch):
     config = BacktestConfig(
         strategy=strategy,
         symbol="TEST",
-        loader=FakeLoader({"TEST": prices, "^GSPC": market_prices}),
+        loader=FakeLoader({"TEST": prices, BENCHMARK_SYMBOL: market_prices}),
         start_date="2024-01-01",
         end_date="2024-01-03",
         cash=100.0,
@@ -88,7 +88,7 @@ def run_with_strategy(strategy, prices, **config):
         BacktestConfig(
             strategy=strategy,
             symbol="TEST",
-            loader=FakeLoader({"TEST": stock, "^GSPC": market}),
+            loader=FakeLoader({"TEST": stock, BENCHMARK_SYMBOL: market}),
             start_date="2024-01-01",
             end_date="2024-12-31",
             cash=100.0,

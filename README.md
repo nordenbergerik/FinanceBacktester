@@ -146,7 +146,7 @@ The backtest response includes:
 - Daily portfolio values
 - A `performance_chart` object with Plotly `data` and `layout` for rendering the stock, benchmark, and strategy cumulative returns
 
-In `metrics`, `strategy_return`, `buy_and_hold_return`, and `benchmark_return` (the S&P 500) are total returns over the whole period, while `cagr` is the strategy's yearly rate. The returns, `cagr`, `max_drawdown`, and `alpha` are percentages, so `25.0` means 25%. `alpha`, `sharpe`, and `sortino_ratio` are annualized using 252 trading days and a risk-free rate of 0. `beta` and `calmar_ratio` are plain ratios. The S&P 500 index (`^GSPC`) does not include dividends, while the stock prices are adjusted for them.
+In `metrics`, `strategy_return`, `buy_and_hold_return`, and `benchmark_return` (the S&P 500) are total returns over the whole period, while `cagr` is the strategy's yearly rate. The returns, `cagr`, `max_drawdown`, and `alpha` are percentages, so `25.0` means 25%. `alpha`, `sharpe`, and `sortino_ratio` are annualized using 252 trading days and a risk-free rate of 0. `beta` and `calmar_ratio` are plain ratios. The benchmark is the S&P 500 Total Return index (`^SP500TR`), which includes dividends, just as the adjusted stock prices do.
 
 The static frontend displays this chart after a successful backtest. It uses Plotly.js from the Plotly CDN, so the browser needs access to that CDN.
 
