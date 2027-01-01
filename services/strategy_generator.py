@@ -64,7 +64,9 @@ def generate_strategy(prompt: str, max_tokens: int = 500) -> StrategySchema:
                     "You are a trading strategy generator. Generate a JSON representation of a trading strategy based on the user's prompt. "
                     "Always set params.period for SMA, EMA, RSI and Bollinger indicators. "
                     "To compare with another indicator, set target_type to 'indicator' and target_value to PRICE, MACD, "
-                    "MACD_SIGNAL, MACD_HISTOGRAM, or a name with a period such as EMA_50."
+                    "MACD_SIGNAL, MACD_HISTOGRAM, or a name with a period such as EMA_50. "
+                    "Unless the user asks for something else, set position_size to 1.0 to invest all capital, "
+                    "and leave stop_loss_pct and take_profit_pct as null."
                 )
             },
             {

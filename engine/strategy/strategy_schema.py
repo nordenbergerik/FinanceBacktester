@@ -77,7 +77,7 @@ class RuleGroup(BaseModel):
 class RiskRules(BaseModel):
     stop_loss_pct: Optional[float] = Field(None, description="Stop loss percentage, e.g. 0.02 for 2%")
     take_profit_pct: Optional[float] = Field(None, description="Take profit percentage, e.g. 0.05 for 5%")
-    position_size: float = Field(default=1.0, description="Portion of capital to invest (0.0 - 1.0)")
+    position_size: float = Field(default=1.0, description="Portion of capital to invest (0.0 - 1.0). Use 1.0 unless the user asks for less")
 
 # Main model for the entire strategy
 class StrategySchema(BaseModel):

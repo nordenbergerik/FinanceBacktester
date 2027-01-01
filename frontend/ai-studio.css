@@ -609,3 +609,7 @@
         width: 100%;
     }
 }
+
+.risk-card {
+    grid-column: 1 / -1;
+}
