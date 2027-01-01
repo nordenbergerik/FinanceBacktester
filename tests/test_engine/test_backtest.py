@@ -133,7 +133,7 @@ def test_trading_costs_are_charged_on_position_changes(signals, prices, expected
 def test_first_day_trading_cost_is_included_in_metrics():
     _, result = run_with_strategy(FakeStrategy([1, 1, 1]), [100.0, 100.0, 100.0], trading_cost_pct=0.01)
 
-    assert result.metrics["max_drawdown"] == pytest.approx(0.01)
+    assert result.metrics["max_drawdown"] == pytest.approx(1.0)
     assert result.metrics["cagr"] < 0
 
 

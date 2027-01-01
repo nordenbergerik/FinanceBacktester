@@ -52,6 +52,8 @@ Strategies using indicator conditions are validated by `StrategySchema` and exec
 
 The strategy schema only permits supported indicators (`PRICE`, `SMA`, `EMA`, `RSI`, `MACD`, and the Bollinger bands) and comparison operators (`<`, `>`, `==`, `<=`, `>=`). Indicator parameters are constrained to the fields understood by the executor: `period`, `fast_period`, `slow_period`, `signal_period`, `num_std_dev`, and `component`. Unsupported fields are rejected.
 
+`SMA` and `EMA` require a `period`. `RSI` defaults to 14 and the Bollinger bands to 20. To compare with another indicator, set `target_type` to `indicator` and `target_value` to `PRICE`, `MACD`, `MACD_SIGNAL`, `MACD_HISTOGRAM`, or a name with a period such as `SMA_200` or `BOLLINGER_LOWER_20`. Rules that cannot be calculated are rejected before the backtest starts.
+
 ## API
 
 Start a backtest with `POST /api/backtests`:
@@ -132,7 +134,7 @@ The strategy generator reads the API key from the backend environment variable `
 OPENAI_API_KEY=your_openai_api_key
 ```
 
-Restart the backend after adding or changing the key. Never put the key in frontend code or send it to the browser.
+The key is only needed for AI Studio. Without it, the presets still work and strategy generation returns a clear error. Restart the backend after adding or changing the key. Never put the key in frontend code or send it to the browser.
 
 The backtest response includes:
 
@@ -141,6 +143,8 @@ The backtest response includes:
 - Daily dates and adjusted closing prices
 - Daily portfolio values
 - A `performance_chart` object with Plotly `data` and `layout` for rendering the stock, benchmark, and strategy cumulative returns
+
+In `metrics`, `buy_and_hold_return`, `cagr`, `max_drawdown`, and `alpha` are percentages, so `25.0` means 25%. `alpha`, `sharpe`, and `sortino_ratio` are annualized using 252 trading days and a risk-free rate of 0. `beta` and `calmar_ratio` are plain ratios.
 
 The static frontend displays this chart after a successful backtest. It uses Plotly.js from the Plotly CDN, so the browser needs access to that CDN.
 
@@ -185,4 +189,4 @@ tests/                Automated tests by subsystem
 
 ## Scope and Next Steps
 
-The current implementation is intentionally focused on a reliable single-run workflow. Natural next steps include persisted backtest history, transaction costs and slippage, richer chart serialization, asynchronous job execution for long data ranges, and HTTP-level API integration tests.
+The current implementation is intentionally focused on a reliable single-run workflow. Natural next steps include persisted backtest history, richer chart serialization, asynchronous job execution for long data ranges, and HTTP-level API integration tests.

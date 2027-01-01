@@ -3,6 +3,8 @@ import pytest
 
 from engine.strategy.strategy_executor import StrategyExecutor
 from indicators.bollinger import calculate_bollinger_bands
+from indicators.macd import calculate_macd
+from indicators.rsi import calculate_rsi
 
 
 def make_strategy(entry_conditions, exit_conditions, entry_logic="AND", exit_logic="OR", risk_management=None):
@@ -134,3 +136,33 @@ def test_invalid_logic_operator_is_rejected():
 
     with pytest.raises(ValueError, match="Invalid logic operator"):
         executor._logic_operator([pd.Series([True])], "XOR", pd.RangeIndex(1))
+
+
+def test_macd_can_be_compared_with_its_signal_line():
+    prices = pd.DataFrame({"adj close": [10.0, 11.0, 13.0, 12.0, 9.0, 8.0, 10.0, 14.0]})
+    windows = {"fast_period": 2, "slow_period": 3, "signal_period": 2}
+    macd = calculate_macd(prices["adj close"], fast=2, slow=3, signal=2)
+    above_signal = {**price_condition(">", "MACD_SIGNAL", "indicator"), "indicator": "MACD", "params": windows}
+    executor = StrategyExecutor(make_strategy([above_signal], [price_condition(">", 100)]))
+
+    result = executor._evaluate_entry_conditions(prices)
+
+    assert result.tolist() == (macd["macd"] > macd["signal"]).tolist()
+    assert result.any() and not result.all()
+
+
+def test_rsi_without_period_uses_14_days():
+    prices = pd.DataFrame({"adj close": [100.0 + (i * 7) % 11 for i in range(40)]})
+    rsi_rule = {**price_condition("<", 50), "indicator": "RSI"}
+    executor = StrategyExecutor(make_strategy([rsi_rule], [price_condition(">", 1000)]))
+
+    expected = calculate_rsi(prices["adj close"], window=14) < 50
+    assert executor._evaluate_entry_conditions(prices).tolist() == expected.tolist()
+
+
+def test_indicator_can_be_compared_with_price():
+    prices = pd.DataFrame({"adj close": [10.0, 12.0, 8.0]})
+    rule = {**price_condition("<", "PRICE", "indicator"), "indicator": "SMA", "params": {"period": 2}}
+    executor = StrategyExecutor(make_strategy([rule], [price_condition(">", 100)]))
+
+    assert executor._evaluate_entry_conditions(prices).tolist() == [False, True, False]

@@ -26,12 +26,9 @@ def main() -> None:
         [
             sys.executable,
             "-m",
-            "http.server",
-            "4173",
-            "--bind",
-            "127.0.0.1",
-            "--directory",
+            "cli.static_server",
             str(ROOT_DIR / "frontend"),
+            "4173",
         ],
     ]
     processes: list[subprocess.Popen[bytes]] = []

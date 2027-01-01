@@ -77,6 +77,14 @@ function prettifyMetricName(name) {
     return name.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+const percentageMetrics = new Set(['buy_and_hold_return', 'cagr', 'max_drawdown', 'alpha']);
+
+function formatMetric(name, number) {
+    if (!Number.isFinite(number)) return '—';
+    const text = number.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return percentageMetrics.has(name) ? `${text}%` : text;
+}
+
 function renderMetrics(metrics) {
     const container = document.getElementById('api-metrics');
     container.replaceChildren(...Object.entries(metrics).map(([name, value]) => {
@@ -90,9 +98,7 @@ function renderMetrics(metrics) {
         const number = Number(value);
         const metricValue = document.createElement('strong');
         metricValue.className = `metric-value${number < 0 ? ' negative' : ''}`;
-        metricValue.textContent = Number.isFinite(number)
-            ? number.toLocaleString(undefined, { maximumFractionDigits: 4 })
-            : '—';
+        metricValue.textContent = formatMetric(name, number);
 
         card.append(label, metricValue);
         return card;

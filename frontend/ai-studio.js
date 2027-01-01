@@ -78,11 +78,32 @@ function renderRuleGroup(containerId, group) {
     container.append(list, logic);
 }
 
+function formatPercent(fraction) {
+    return `${(fraction * 100).toLocaleString(undefined, { maximumFractionDigits: 2 })}%`;
+}
+
+function renderRiskRules(risk) {
+    const describe = (label, value) => `${label}: ${value == null ? 'none' : `${formatPercent(value)} from entry`}`;
+    const list = document.createElement('ul');
+    list.className = 'rule-list';
+    list.append(...[
+        `Invests ${formatPercent(risk?.position_size ?? 1)} of capital`,
+        describe('Stop loss', risk?.stop_loss_pct),
+        describe('Take profit', risk?.take_profit_pct)
+    ].map((text) => {
+        const item = document.createElement('li');
+        item.textContent = text;
+        return item;
+    }));
+    document.getElementById('risk-rules').replaceChildren(list);
+}
+
 function renderStrategy(strategy) {
     document.getElementById('generated-name').textContent = strategy.name;
     document.getElementById('generated-description').textContent = strategy.description;
     renderRuleGroup('entry-rules', strategy.entry_rules);
     renderRuleGroup('exit-rules', strategy.exit_rules);
+    renderRiskRules(strategy.risk_management);
     preview.hidden = false;
 }
 
