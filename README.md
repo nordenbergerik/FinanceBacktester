@@ -9,7 +9,7 @@ A modular Python backtesting platform with a FastAPI service and a lightweight b
 - Historical data loaded through `yfinance`, normalized into validated OHLCV data, and aligned with an S&P 500 benchmark.
 - Strategy presets for price momentum, RSI mean reversion, SMA trend following, and EMA momentum.
 - AI-generated strategies validated against the same strategy schema and executed by the backtest engine.
-- Performance metrics including buy-and-hold return, CAGR, Sharpe and Sortino ratios, maximum drawdown, alpha, beta, and Calmar ratio.
+- Performance metrics including total return for the strategy, buy and hold, and the S&P 500, CAGR, Sharpe and Sortino ratios, maximum drawdown, alpha, beta, and Calmar ratio.
 - Interactive Plotly performance chart comparing the stock, S&P 500 benchmark, and strategy cumulative returns.
 - FastAPI endpoints with CORS support for the static frontend.
 - Automated test coverage for the API contract, strategy presets, engine, indicators, and backtest behavior.
@@ -146,7 +146,7 @@ The backtest response includes:
 - Daily portfolio values
 - A `performance_chart` object with Plotly `data` and `layout` for rendering the stock, benchmark, and strategy cumulative returns
 
-In `metrics`, `buy_and_hold_return`, `cagr`, `max_drawdown`, and `alpha` are percentages, so `25.0` means 25%. `alpha`, `sharpe`, and `sortino_ratio` are annualized using 252 trading days and a risk-free rate of 0. `beta` and `calmar_ratio` are plain ratios.
+In `metrics`, `strategy_return`, `buy_and_hold_return`, and `benchmark_return` (the S&P 500) are total returns over the whole period, while `cagr` is the strategy's yearly rate. The returns, `cagr`, `max_drawdown`, and `alpha` are percentages, so `25.0` means 25%. `alpha`, `sharpe`, and `sortino_ratio` are annualized using 252 trading days and a risk-free rate of 0. `beta` and `calmar_ratio` are plain ratios. The S&P 500 index (`^GSPC`) does not include dividends, while the stock prices are adjusted for them.
 
 The static frontend displays this chart after a successful backtest. It uses Plotly.js from the Plotly CDN, so the browser needs access to that CDN.
 

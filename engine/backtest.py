@@ -191,9 +191,11 @@ class Backtest:
                           closing_prices: pd.Series) -> dict[str, Any]:
         """Compute standard performance metrics from strategy and benchmark returns."""
         metrics = {}
+        metrics["strategy_return"] = MetricsCalculator.total_return(daily_returns)
         metrics["buy_and_hold_return"] = MetricsCalculator.buy_and_hold_return(
             closing_prices
         )
+        metrics["benchmark_return"] = MetricsCalculator.total_return(benchmark_returns)
         metrics["cagr"] = MetricsCalculator.cagr(
             daily_returns,
             start_date,

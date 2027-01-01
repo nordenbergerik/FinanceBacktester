@@ -130,6 +130,27 @@ def test_trading_costs_are_charged_on_position_changes(signals, prices, expected
     np.testing.assert_allclose(backtest.portfolio_value, expected)
 
 
+def test_strategy_return_matches_final_portfolio_value():
+    backtest, result = run_with_strategy(FakeStrategy([1, 1, 0]), [100.0, 110.0, 99.0], trading_cost_pct=0.01)
+
+    final_return = (backtest.portfolio_value.iloc[-1] / 100.0 - 1) * 100
+    assert result.metrics["strategy_return"] == pytest.approx(final_return)
+
+
+def test_benchmark_return_covers_the_whole_period():
+    _, result = run_with_strategy(FakeStrategy([0, 0, 0]), [100.0, 110.0, 121.0])
+
+    # run_with_strategy uses a benchmark that goes from 200 ** 1.1 to 210 ** 1.1.
+    assert result.metrics["benchmark_return"] == pytest.approx(((210 / 200) ** 1.1 - 1) * 100)
+
+
+def test_strategy_return_equals_buy_and_hold_when_always_invested():
+    _, result = run_with_strategy(FakeStrategy([1, 1, 1]), [100.0, 110.0, 121.0])
+
+    assert result.metrics["strategy_return"] == pytest.approx(21.0)
+    assert result.metrics["buy_and_hold_return"] == pytest.approx(21.0)
+
+
 def test_first_day_trading_cost_is_included_in_metrics():
     _, result = run_with_strategy(FakeStrategy([1, 1, 1]), [100.0, 100.0, 100.0], trading_cost_pct=0.01)
 
@@ -160,6 +181,7 @@ def test_mock_strategy_holds_until_opposite_signal():
 
 
 def test_calculate_metrics_uses_metrics_calculator(monkeypatch):
+    monkeypatch.setattr(backtest_module.MetricsCalculator, "total_return", lambda asset_returns: asset_returns.sum())
     monkeypatch.setattr(backtest_module.MetricsCalculator, "buy_and_hold_return", lambda closing_prices: 12.34)
     monkeypatch.setattr(backtest_module.MetricsCalculator, "cagr", lambda asset_returns, start_date, end_date: 11.11)
     monkeypatch.setattr(backtest_module.MetricsCalculator, "sharpe", lambda daily_returns, risk_free_rate: 2.22)
@@ -186,7 +208,9 @@ def test_calculate_metrics_uses_metrics_calculator(monkeypatch):
     )
 
     assert metrics == {
+        "strategy_return": pytest.approx(0.03),
         "buy_and_hold_return": 12.34,
+        "benchmark_return": pytest.approx(0.015),
         "cagr": 11.11,
         "sharpe": 2.22,
         "max_drawdown": 0.33,
