@@ -12,7 +12,6 @@ from engine.strategy.base import Strategy
 from engine.data.loader import DataLoader
 from datetime import date, datetime
 from engine.metrics_calculator import MetricsCalculator
-from indicators import sma
 
 @dataclass
 class BacktestResult:
@@ -103,10 +102,6 @@ class Backtest:
         initial_value = self.cash
         portfolio_log_returns = np.log(1 + strategy_returns)
         self.portfolio_value = initial_value * np.exp(portfolio_log_returns.cumsum())
-        
-
-        # Convert daily strategy returns to percentage values for metric calculations.
-        returns = strategy_returns.to_numpy() * 100
 
         # Compute benchmark return series from the already aligned benchmark data.
         benchmark_closing_prices = benchmark_df['adj close']

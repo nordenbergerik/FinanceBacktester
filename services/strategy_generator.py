@@ -1,12 +1,8 @@
 import os
 
 from dotenv import load_dotenv
-from enum import Enum
-from typing import List, Literal, Optional
 from openai import OpenAI
-from pydantic import BaseModel, Field, json
 
-from engine.strategy.base import Strategy
 from engine.strategy.strategy_schema import StrategySchema
 
 load_dotenv()
@@ -25,23 +21,6 @@ def _get_client() -> OpenAI:
         )
     return OpenAI(api_key=api_key)
 
-
-class IndicatorName(str, Enum):
-    PRICE = "PRICE"
-    SMA = "SMA"
-    EMA = "EMA"
-    RSI = "RSI"
-    MACD = "MACD"
-    BOLLINGER_UPPER = "BOLLINGER_UPPER"
-    BOLLINGER_MIDDLE = "BOLLINGER_MIDDLE"
-    BOLLINGER_LOWER = "BOLLINGER_LOWER"
-
-class OperatorType(str, Enum):
-    LESS_THAN = "<"
-    GREATER_THAN = ">"
-    EQUAL_TO = "=="
-    LESS_THAN_OR_EQUAL_TO = "<="
-    GREATER_THAN_OR_EQUAL_TO = ">="
 
 def generate_strategy(prompt: str, max_tokens: int = 500) -> StrategySchema:
     """

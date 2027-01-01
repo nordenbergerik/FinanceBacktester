@@ -103,7 +103,6 @@ class DataLoader:
         """Round-trip every row through Bar to catch malformed OHLC data."""
         if df.empty:
             raise DataLoaderError(f"{symbol}: no data left after filtering/cleaning")
-        errors: list[str] = []
         for timestamp, row in df.iterrows():
             try:
                 Bar(
@@ -115,5 +114,5 @@ class DataLoader:
                     close=row.get("close", row["adj close"]),
                     volume=row["volume"],
                 )
-            except ValueError as e:
+            except ValueError:
                 df.loc[timestamp, "adj close"] = np.nan

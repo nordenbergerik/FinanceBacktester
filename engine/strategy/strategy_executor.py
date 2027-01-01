@@ -51,10 +51,6 @@ class StrategyExecutor(Strategy):
 
         return pd.Series(positions, index=df.index, dtype="float64")
 
-    def _evaluate_strategy(self, df: pd.DataFrame) -> pd.Series:
-        """Evaluate the strategy's entry conditions for the supplied prices."""
-        return self._evaluate_entry_conditions(df)
-
     def _evaluate_entry_conditions(self, df: pd.DataFrame) -> pd.Series:
         """Combine all configured entry conditions into one boolean series."""
         entry_conditions = self.strategy.entry_rules.conditions
@@ -135,45 +131,3 @@ class StrategyExecutor(Strategy):
                 raise ValueError(
                     f"Invalid indicator: '{indicator}'. Expected one of: ['PRICE', 'SMA', 'EMA', 'RSI', 'MACD', 'BOLLINGER_UPPER', 'BOLLINGER_MIDDLE', 'BOLLINGER_LOWER']"
                 )
-
-# EXAMPLE JSON
-# {
-#   "name": "RSI Mean Reversion",
-#   "description": "Köp vid översålt läge över långsiktig trend",
-#   "entry_rules": {
-#     "logic": "AND",
-#     "conditions": [
-#       {
-#         "indicator": "RSI",
-#         "params": {"period": 14},
-#         "operator": "<",
-#         "target_type": "value",
-#         "target_value": 30
-#       },
-#       {
-#         "indicator": "PRICE",
-#         "params": {},
-#         "operator": ">",
-#         "target_type": "indicator",
-#         "target_value": "SMA_200"
-#       }
-#     ]
-#   },
-#   "exit_rules": {
-#     "logic": "OR",
-#     "conditions": [
-#       {
-#         "indicator": "RSI",
-#         "params": {"period": 14},
-#         "operator": ">",
-#         "target_type": "value",
-#         "target_value": 70
-#       }
-#     ]
-#   },
-#   "risk_management": {
-#     "stop_loss_pct": 0.03,
-#     "take_profit_pct": 0.08,
-#     "position_size": 1.0
-#   }
-# }
