@@ -27,7 +27,8 @@ class StrategyExecutor(Strategy):
 
         A position is entered at the close of the day its entry conditions are met.
         Stop loss and take profit are measured from that close. An exit takes
-        priority over an entry on the same day.
+        priority over an entry on the same day. After a stop loss or take profit,
+        the entry conditions must stop being met before a new position is opened.
         """
         entries = self._evaluate_entry_conditions(df)
         exits = self._evaluate_exit_conditions(df)
@@ -35,11 +36,16 @@ class StrategyExecutor(Strategy):
 
         positions = []
         entry_price = None
+        wait_for_reset = False
         for price, enter, leave in zip(df["adj close"], entries, exits):
+            wait_for_reset = wait_for_reset and enter
             if entry_price is not None:
-                if leave or self._risk_exit_triggered(price / entry_price - 1):
+                if self._risk_exit_triggered(price / entry_price - 1):
                     entry_price = None
-            elif enter and not leave:
+                    wait_for_reset = enter
+                elif leave:
+                    entry_price = None
+            elif enter and not leave and not wait_for_reset:
                 entry_price = price
             positions.append(0.0 if entry_price is None else risk.position_size)
 
