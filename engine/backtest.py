@@ -79,9 +79,8 @@ class Backtest:
         signals = self.strategy.generate_signals(stock_df)
         closing_prices = stock_df['adj close']
 
-        # Build a running position series from raw trading signals.
-        # Treat 0 as no new signal and carry forward the most recent valid position.
-        positions = signals.replace(0, np.nan).ffill().fillna(0).clip(-1, 1)
+        # Signals are target positions: 0 means flat, NaN means keep the previous position.
+        positions = signals.ffill().fillna(0).clip(-1, 1)
 
         # Compute daily asset returns from adjusted close prices.
         price_returns = closing_prices.pct_change().fillna(0)

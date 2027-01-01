@@ -185,13 +185,14 @@ class MetricsCalculator:
             risk_free_rate: Annual risk-free rate as a decimal.
 
         Returns:
-            Sortino ratio using downside volatility instead of total volatility.
+            Daily Sortino ratio using downside deviation instead of total volatility,
+            or 0.0 when there are no losing periods.
         """
-        downside_returns = asset_returns[asset_returns > 0]
-        downside_volatility = np.std(downside_returns)
-        excess_returns = np.mean(asset_returns) - risk_free_rate
-        sortino_ratio = excess_returns / downside_volatility
-        return sortino_ratio
+        excess_returns = np.asarray(asset_returns, dtype=float) - risk_free_rate / 252
+        downside_deviation = np.sqrt(np.mean(np.minimum(excess_returns, 0) ** 2))
+        if downside_deviation == 0:
+            return 0.0
+        return float(np.mean(excess_returns) / downside_deviation)
 
     @staticmethod
     def calmar_ratio(asset_returns, start_date: str | date | datetime, end_date: str | date | datetime):
@@ -204,9 +205,13 @@ class MetricsCalculator:
             end_date: End of the return period.
 
         Returns:
-            Calmar ratio, which is the ratio of annualized return to maximum drawdown.
+            Calmar ratio, which is the ratio of annualized return to maximum drawdown,
+            or 0.0 when there is no drawdown.
         """
         max_drawdown = MetricsCalculator.max_drawdown(asset_returns=asset_returns)
         cagr = MetricsCalculator.cagr(asset_returns=asset_returns, start_date=start_date, end_date=end_date)
-        calmar_ratio = cagr / max_drawdown
+        if max_drawdown == 0:
+            return 0.0
+        # CAGR is a percentage while drawdown is a decimal.
+        calmar_ratio = cagr / 100 / max_drawdown
         return calmar_ratio
