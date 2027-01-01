@@ -13,8 +13,8 @@ from engine.data.loader import DataLoader
 from datetime import date, datetime
 from engine.metrics_calculator import MetricsCalculator
 
-# The S&P 500 index, used as the market benchmark.
-BENCHMARK_SYMBOL = "^GSPC"
+# The S&P 500 Total Return index. It includes dividends, like the adjusted stock prices do.
+BENCHMARK_SYMBOL = "^SP500TR"
 
 
 @dataclass
